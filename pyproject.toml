@@ -21,8 +21,8 @@ classifiers = [
     "Topic :: Games/Entertainment",
 ]
 dependencies = [
-    "fastapi==0.165.2",
-    "uvicorn[standard]==0.56.0",
+    "fastapi==0.168.1",
+    "uvicorn[standard]==0.57.0",
     "jinja2==3.1.6",
     "httpx==0.29.0",
     "asyncpg==0.32.0",
@@ -42,7 +42,7 @@ dev = [
     "pytest-asyncio==1.5.0",
     "pytest-cov==7.1.0",
     "respx==0.23.1",
-    "ruff==0.17.6",
+    "ruff==0.17.7",
     "mypy==2.4.1",
 ]
 
