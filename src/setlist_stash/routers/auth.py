@@ -135,7 +135,7 @@ async def google_start(
         return RedirectResponse("/", status_code=status.HTTP_303_SEE_OTHER)
     # Authlib stashes state + nonce in the (session-middleware) cookie and
     # returns the redirect to Google's consent screen.
-    return await oauth.google.authorize_redirect(  # type: ignore[no-any-return]
+    return await oauth.google.authorize_redirect(
         request, cfg.google_redirect_uri
     )
 
