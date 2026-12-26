@@ -1282,9 +1282,9 @@ starlette==1.11.2 \
     # via
     #   -r requirements.in
     #   fastapi
-types-markdown==3.11.4.20261206 \
-    --hash=sha256:b876ec199dfa6625f81de9169467c09a1dbd74608ab258bf6d3f4ad6deab7e20 \
-    --hash=sha256:bcc495296258736fc66ade3b55cc1791ab8234d3de8272524c252814722c52bc
+types-markdown==3.11.4.20261217 \
+    --hash=sha256:83e15b373a7cd43455451aca26963b6bb140996d1d0e8cbfb8f4e52363e7f7d4 \
+    --hash=sha256:949c0dd3393f645314a75af2ab7d069616b77d8ba7db2540f066185f02920c06
     # via -r requirements-dev.in
 typing-extensions==4.16.0 \
     --hash=sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8 \
