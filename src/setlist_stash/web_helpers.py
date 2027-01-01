@@ -65,7 +65,7 @@ def _group_setlist(setlist: list[Any]) -> list[dict[str, Any]]:
         song = {
             "song_title": item.get("song_title") or item.get("song_slug") or "",
             "song_slug": item.get("song_slug") or "",
-            "transition": (item.get("transition") or "").strip(),
+            "transition": str(item.get("transition") or "").strip(),
             "footnote": item.get("footnote") or "",
             "advisory": advisory,
         }

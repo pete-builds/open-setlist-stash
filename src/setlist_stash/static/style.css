@@ -1025,6 +1025,15 @@ table.leaderboard a:hover { color: var(--accent); text-decoration: underline; }
   text-decoration-skip-ink: none;
 }
 
+/* Says "scored" to screen readers, which do not announce an underline. */
+.pick-hit-note {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* ---- leaderboards on phones: no sideways scrolling ----
    Selectors carry an extra class or element so they beat a deployment theme,
    which loads after this file (same reason as .shows-table above). */
@@ -1047,6 +1056,7 @@ table.leaderboard a:hover { color: var(--accent); text-decoration: underline; }
   table.leaderboard th.refreshed,
   table.leaderboard td.refreshed { display: none; }
   table.leaderboard td { overflow-wrap: anywhere; }
+  table.leaderboard .num { white-space: nowrap; }
   /* Number columns shrink to fit so the name gets the space. */
   #leaderboard-table table.leaderboard th,
   #leaderboard-table table.leaderboard td { padding: 0.55rem 0.45rem; }
