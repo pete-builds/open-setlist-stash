@@ -18,6 +18,7 @@
    the replacement wrapper has no hx-trigger, and the browser goes quiet
    without needing a page reload. Do not hoist these attributes into the
    parent template — a wrapper that outlives the swap polls forever. #}
+{% from "_pick_cells.html" import pick_cells %}
 <div id="live-board"
      {% if live_refresh_seconds %}
      hx-get="/show/{{ show_date }}/predictions"
@@ -41,7 +42,7 @@
         <h3 class="setlist-set-name">{{ grp.set_name }}</h3>
         <p class="setlist-songs">
           {%- for song in grp.songs -%}
-            <span class="setlist-song">{{ song.song_title }}</span>{%- if song.transition -%}<span class="setlist-trans"> {{ song.transition }} </span>{%- elif not loop.last -%}<span class="setlist-trans">, </span>{%- endif -%}
+            <span class="setlist-song">{{ song.song_title }}</span>{%- if song.transition and song.transition != "," -%}<span class="setlist-trans"> {{ song.transition }} </span>{%- elif not loop.last -%}<span class="setlist-trans">, </span>{%- endif -%}
           {%- endfor -%}
         </p>
       </div>
@@ -53,7 +54,7 @@
 
 {% if rows %}
   <div class="leaderboard-wrap">
-    <table class="leaderboard">
+    <table class="leaderboard picks-table">
       <thead>
         <tr>
           <th class="num">#</th>
@@ -67,18 +68,18 @@
         {% for r in rows %}
           <tr {% if current_user and current_user.handle == r.handle %}class="is-me"{% endif %}>
             <td class="num">{{ loop.index }}</td>
-            <td>
+            <td class="who">
               <a href="/u/{{ r.handle }}">{{ r.handle }}</a>{% if current_user and current_user.handle == r.handle %} <span class="me-tag">you</span>{% endif %}
             </td>
             <td class="num">{{ r.score if r.score is not none else 0 }}</td>
-            <td class="muted">{{ r.pick_song_slugs | join(', ') }}</td>
-            <td class="muted">{{ r.encore_slug or '-' }}</td>
+            {{ pick_cells(r) }}
           </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
   <p class="muted">
+    {% if any_scored %}<span class="pick-hit">Underlined</span> picks scored.{% endif %}
     {% if resolved %}
       Final. Each played pick is 2 points; a correct encore call is +5.
     {% elif any_scored %}

@@ -135,3 +135,17 @@ async def test_leaderboard_direct_scope_key_route(
     # No data => empty state, but the route should still 200.
     resp = await async_client.get("/leaderboard/all_time/all")
     assert resp.status_code == 200
+
+
+@requires_pg
+async def test_scope_tabs_load_the_whole_page(
+    pg_pool: asyncpg.Pool[Any] | None,
+    async_client: AsyncClient,
+) -> None:
+    """A table-only swap left the highlight on the tab you came from."""
+    assert pg_pool is not None
+    text = (await async_client.get("/leaderboard?scope=all-time")).text
+    nav = text[text.index('<nav class="scope-tabs"') :]
+    nav = nav[: nav.index("</nav>")]
+    assert "hx-" not in nav
+    assert nav.count('aria-current="page"') == 1

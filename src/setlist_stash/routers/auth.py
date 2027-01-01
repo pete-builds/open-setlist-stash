@@ -50,7 +50,7 @@ from setlist_stash.deps import (
 from setlist_stash.email import EmailProvider, EmailSendError
 from setlist_stash.leagues import list_user_leagues
 from setlist_stash.unsubscribe import is_opted_out
-from setlist_stash.web_helpers import safe_next
+from setlist_stash.web_helpers import _mark_hits, safe_next
 
 router = APIRouter()
 logger = logging.getLogger("setlist_stash.server")
@@ -673,6 +673,7 @@ async def user_profile(
                    p.pick_song_slugs,
                    p.encore_slug,
                    p.score,
+                   p.score_breakdown,
                    COALESCE(pl.lock_at_override, pl.lock_at) AS lock_at,
                    pl.resolved_at
               FROM predictions p
@@ -690,8 +691,11 @@ async def user_profile(
         history.append(
             {
                 "show_date": r["show_date"],
-                "pick_song_slugs": list(r["pick_song_slugs"] or []),
-                "encore_slug": r["encore_slug"],
+                **_mark_hits(
+                    list(r["pick_song_slugs"] or []),
+                    r["encore_slug"],
+                    r["score_breakdown"],
+                ),
                 "score": r["score"],
                 "is_locked": is_locked,
                 "resolved": r["resolved_at"] is not None,

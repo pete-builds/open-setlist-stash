@@ -16,6 +16,8 @@ The snapshot round-trip tests are DB-backed; the rest are pure.
 
 from __future__ import annotations
 
+import json
+import re
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
@@ -30,6 +32,8 @@ from setlist_stash.completeness import (
 )
 from setlist_stash.config import Settings
 from setlist_stash.locks import live_board_active
+from setlist_stash.scoring import score_prediction
+from setlist_stash.web_helpers import _mark_hits
 
 from .conftest import requires_pg
 
@@ -295,3 +299,85 @@ async def test_finalized_show_stops_polling(
     # Still renders the setlist and the final standings, just statically.
     assert "Tweezer Reprise" in r.text
     assert "Final." in r.text
+
+
+# ----- picks that scored are underlined --------------------------------------
+
+
+def _hits(html: str) -> list[str]:
+    return re.findall(r'<span class="pick pick-hit">([^<]+)</span>', html)
+
+
+async def _score_like_the_resolver(pool: Any) -> None:
+    breakdown = score_prediction(
+        pick_song_slugs=["tweezer", "sand", "ghost"],
+        encore_slug="tweprise",
+        setlist_slugs={"tweezer", "tweprise"},
+        actual_encore_slugs=["tweprise"],
+    )
+    async with pool.acquire() as conn:
+        await conn.execute(
+            "UPDATE predictions SET score = $2, score_breakdown = $3::jsonb "
+            "WHERE show_date = $1",
+            SHOW,
+            breakdown["total"],
+            json.dumps(breakdown),
+        )
+
+
+@requires_pg
+@pytest.mark.asyncio
+@pytest.mark.parametrize("url", [f"/show/{SHOW}/predictions", "/u/tweezerhead"])
+async def test_only_scoring_picks_are_underlined(
+    pg_pool: Any, async_client: Any, url: str
+) -> None:
+    await _seed_live_show(pg_pool)
+    # Not scored by the resolver yet: nothing is underlined.
+    before = (await async_client.get(url)).text
+    assert "sand" in before
+    assert _hits(before) == []
+    await _score_like_the_resolver(pg_pool)
+    after = (await async_client.get(url)).text
+    assert _hits(after) == ["tweezer", "tweprise"]
+    assert "sand" in after
+
+
+def test_encore_call_played_outside_the_encore_is_not_underlined() -> None:
+    """It still counts as a pick, but it did not earn the encore bonus."""
+    raw = json.dumps(
+        score_prediction(
+            pick_song_slugs=["mike-s-song", "sand"],
+            encore_slug="mike-s-song",
+            setlist_slugs={"mikes-song"},
+            actual_encore_slugs=["tweprise"],
+        )
+    )
+    marked = _mark_hits(["mike-s-song", "sand"], "mike-s-song", raw)
+    assert [p["hit"] for p in marked["picks"]] == [True, False]
+    assert marked["encore_hit"] is False
+
+
+@pytest.mark.parametrize("raw", [None, '{"cancelled": true, "total": 0}'])
+def test_unscored_and_cancelled_shows_mark_nothing(raw: str | None) -> None:
+    marked = _mark_hits(["sand"], "sand", raw)
+    assert marked["picks"] == [{"slug": "sand", "hit": False}]
+    assert marked["encore_hit"] is False
+
+
+@requires_pg
+@pytest.mark.asyncio
+async def test_setlist_commas_have_no_space_before_them(
+    pg_pool: Any, async_client: Any
+) -> None:
+    """phish.net sends "," as a transition; it rendered as "Free , Waste"."""
+    await _seed_live_show(pg_pool)
+    songs = [
+        {"set_name": "Set 1", "song_title": "Free", "transition": ", "},
+        {"set_name": "Set 1", "song_title": "Waste", "transition": ">"},
+        {"set_name": "Set 1", "song_title": "Julius", "transition": ""},
+    ]
+    await save_setlist_snapshot(pg_pool, SHOW, songs)
+    html = (await async_client.get(f"/show/{SHOW}/predictions")).text
+    block = re.search(r'<p class="setlist-songs">(.*?)</p>', html, re.S)
+    assert block is not None
+    assert re.sub(r"<[^>]+>", "", block[1]) == "Free, Waste &gt; Julius"
