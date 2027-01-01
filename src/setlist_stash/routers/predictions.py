@@ -46,6 +46,7 @@ from setlist_stash.web_helpers import (
     _format_lock,
     _gap_label,
     _group_setlist,
+    _mark_hits,
     _resolve_song_titles,
     invite_url,
 )
@@ -480,7 +481,8 @@ async def show_predictions(
         rows = await conn.fetch(
             """
             SELECT u.handle, p.pick_song_slugs, p.opener_slug,
-                   p.closer_slug, p.encore_slug, p.submitted_at, p.score
+                   p.closer_slug, p.encore_slug, p.submitted_at, p.score,
+                   p.score_breakdown
               FROM predictions p
               JOIN users u ON u.id = p.user_id
              WHERE p.show_date = $1
@@ -545,7 +547,15 @@ async def show_predictions(
         "current_user": user,
         "show_date": show_date,
         "lock": _format_lock(lock, cfg),
-        "rows": [dict(r) for r in rows],
+        "rows": [
+            {
+                **dict(r),
+                **_mark_hits(
+                    list(r["pick_song_slugs"]), r["encore_slug"], r["score_breakdown"]
+                ),
+            }
+            for r in rows
+        ],
         "resolved": resolved,
         "any_scored": any_scored,
         "pre_lock": False,
