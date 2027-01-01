@@ -1015,6 +1015,86 @@ table.leaderboard a:hover { color: var(--accent); text-decoration: underline; }
   table.leaderboard.shows-table td.show-date::before { content: none; }
 }
 
+/* ---- picks that scored ---- */
+.pick-hit {
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: underline solid var(--accent);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 3px;
+  text-decoration-skip-ink: none;
+}
+
+/* Says "scored" to screen readers, which do not announce an underline. */
+.pick-hit-note {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- leaderboards on phones: no sideways scrolling ----
+   Selectors carry an extra class or element so they beat a deployment theme,
+   which loads after this file (same reason as .shows-table above). */
+@media (max-width: 640px) {
+  /* Tabs wrap onto more rows. As one row they made the whole page wider than
+     the phone. */
+  nav.scope-tabs { flex-wrap: wrap; gap: 0.45rem; border-bottom: 0; }
+  nav.scope-tabs a.scope-tab {
+    margin-bottom: 0;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.9rem;
+    white-space: nowrap;
+    top: 0;
+    border: 1px solid var(--border);
+    box-shadow: none;
+  }
+  nav.scope-tabs a.scope-tab.is-active { border-color: var(--accent); }
+
+  /* Same timestamp on every row, and the column that did not fit. */
+  table.leaderboard th.refreshed,
+  table.leaderboard td.refreshed { display: none; }
+  table.leaderboard td { overflow-wrap: anywhere; }
+  table.leaderboard td.num { white-space: nowrap; }
+  /* Number columns shrink to fit so the name gets the space. */
+  #leaderboard-table table.leaderboard th,
+  #leaderboard-table table.leaderboard td { padding: 0.55rem 0.45rem; }
+  #leaderboard-table table.leaderboard th { letter-spacing: 0.02em; font-size: 0.74rem; }
+  #leaderboard-table table.leaderboard .num { width: 1%; }
+
+  /* Picks tables: rank, name and score on one line, picks underneath at full
+     width. */
+  table.leaderboard.picks-table,
+  table.leaderboard.picks-table tbody { display: block; }
+  table.leaderboard.picks-table thead {
+    position: absolute;
+    width: 1px; height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  table.leaderboard.picks-table tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--border);
+  }
+  /* "You" marker runs down the whole entry, not just its first line. */
+  table.leaderboard.picks-table tbody tr.is-me { border-left: 5px solid var(--accent); }
+  table.leaderboard.picks-table tbody tr.is-me td:first-child { border-left: 0; padding-left: 0.5rem; }
+  table.leaderboard.picks-table tbody tr:last-child { border-bottom: 0; }
+  table.leaderboard.picks-table tbody td { border-bottom: 0; padding: 0.6rem 0.7rem 0.3rem; }
+  table.leaderboard.picks-table td.who { flex: 1 1 0; min-width: 0; }
+  table.leaderboard.picks-table td.num { flex: none; }
+  table.leaderboard.picks-table td.picks,
+  table.leaderboard.picks-table td.encore { flex: 1 0 100%; box-sizing: border-box; padding-top: 0.1rem; line-height: 1.7; }
+  table.leaderboard.picks-table td.encore { padding-bottom: 0.7rem; }
+  table.leaderboard.picks-table td.encore::before {
+    content: attr(data-label) ": ";
+    font-style: normal;
+    font-weight: 600;
+  }
+}
+
 /* ---- rich footer (multi-column) ---- */
 
 .footer-cols {

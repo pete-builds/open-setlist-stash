@@ -9,16 +9,13 @@
     </p>
   {% endif %}
 
-  <nav class="scope-tabs" role="tablist" aria-label="Leaderboard scope">
+  {# Plain links on purpose. An htmx swap of only the table left the tab
+     highlight, the "Past:" list and "Your rank" on the previous tab. #}
+  <nav class="scope-tabs" aria-label="Leaderboard scope">
     {% for tab in scope_options %}
       <a class="scope-tab {% if tab.active %}is-active{% endif %}"
          href="{{ tab.href }}"
-         hx-get="{{ tab.href }}"
-         hx-target="#leaderboard-table"
-         hx-swap="outerHTML"
-         hx-push-url="{{ tab.href }}"
-         role="tab"
-         aria-selected="{{ 'true' if tab.active else 'false' }}">
+         {% if tab.active %}aria-current="page"{% endif %}>
         {{ tab.label }}
       </a>
     {% endfor %}
@@ -51,9 +48,7 @@
   {% endif %}
 
   <p class="muted">
-    Leaderboards refresh after each resolver tick scores at least one show.
-    Tour-real bucketing lands when the setlist source exposes tour mappings; until
-    then the "Season" tab uses meteorological seasons.
+    Standings update as songs are played.
   </p>
   {% if enable_games %}
   <p class="muted">

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import json
 import logging
 from collections.abc import Iterable, Mapping
 from datetime import date, datetime
@@ -64,7 +65,7 @@ def _group_setlist(setlist: list[Any]) -> list[dict[str, Any]]:
         song = {
             "song_title": item.get("song_title") or item.get("song_slug") or "",
             "song_slug": item.get("song_slug") or "",
-            "transition": item.get("transition") or "",
+            "transition": str(item.get("transition") or "").strip(),
             "footnote": item.get("footnote") or "",
             "advisory": advisory,
         }
@@ -75,6 +76,23 @@ def _group_setlist(setlist: list[Any]) -> list[dict[str, Any]]:
             groups.append(bucket)
         bucket["songs"].append(song)
     return groups
+
+
+def _mark_hits(slugs: list[str], encore_slug: str | None, raw: Any) -> dict[str, Any]:
+    """Pair a prediction's picks with whether each one scored.
+
+    ``raw`` is the ``score_breakdown`` JSONB the resolver wrote in the same
+    UPDATE as ``score``. Reading it, rather than re-matching picks against the
+    setlist here, means an underlined pick always agrees with the score beside
+    it. NULL (not scored yet) and the cancelled-show shape mark nothing.
+    """
+    breakdown = json.loads(raw) if isinstance(raw, str) else (raw or {})
+    played = {p["slug"] for p in breakdown.get("picks") or [] if p.get("played")}
+    return {
+        "picks": [{"slug": s, "hit": s in played} for s in slugs],
+        "encore_slug": encore_slug,
+        "encore_hit": bool((breakdown.get("encore") or {}).get("bonus")),
+    }
 
 
 def _compute_asset_version(theme_file: str = "") -> str:

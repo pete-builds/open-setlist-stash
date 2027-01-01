@@ -48,6 +48,7 @@ class _FakeConn:
             {
                 "show_date": SHOW,
                 "pick_song_slugs": [PICK],
+                "score_breakdown": None,
                 "encore_slug": "tweezer-reprise",
                 "score": None,
                 "lock_at": effective,
