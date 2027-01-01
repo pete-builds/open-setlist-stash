@@ -1056,7 +1056,7 @@ table.leaderboard a:hover { color: var(--accent); text-decoration: underline; }
   table.leaderboard th.refreshed,
   table.leaderboard td.refreshed { display: none; }
   table.leaderboard td { overflow-wrap: anywhere; }
-  table.leaderboard .num { white-space: nowrap; }
+  table.leaderboard td.num { white-space: nowrap; }
   /* Number columns shrink to fit so the name gets the space. */
   #leaderboard-table table.leaderboard th,
   #leaderboard-table table.leaderboard td { padding: 0.55rem 0.45rem; }
