@@ -23,7 +23,7 @@
       <tbody>
         {% for row in rows %}
           <tr {% if current_user and current_user.handle == row.handle %}class="is-me"{% endif %}>
-            <td class="num">{{ loop.index }}</td>
+            <td class="num">#{{ loop.index }}</td>
             <td><a href="/u/{{ row.handle }}">{{ row.handle }}</a>{% if current_user and current_user.handle == row.handle %} <span class="me-tag">you</span>{% endif %}</td>
             <td class="num">{{ row.total_score }}</td>
           </tr>

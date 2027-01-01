@@ -65,7 +65,7 @@
         <tbody>
           {% for m in member_scores %}
             <tr {% if current_user and current_user.handle == m.handle %}class="is-me"{% endif %}>
-              <td class="num">{{ loop.index }}</td>
+              <td class="num">#{{ loop.index }}</td>
               <td>
                 <a href="/u/{{ m.handle }}">{{ m.handle }}</a>
                 {% if m.role == 'host' %}<span class="me-tag">host</span>{% endif %}

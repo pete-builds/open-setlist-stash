@@ -340,6 +340,8 @@ async def test_only_scoring_picks_are_underlined(
     after = (await async_client.get(url)).text
     assert _hits(after) == ["tweezer", "tweprise"]
     assert after.count("(scored)") == 2
+    if url.startswith("/show/"):
+        assert '<td class="num">#1</td>' in after
     assert "sand" in after
 
 
