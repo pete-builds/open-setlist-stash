@@ -67,7 +67,7 @@
       <tbody>
         {% for r in rows %}
           <tr {% if current_user and current_user.handle == r.handle %}class="is-me"{% endif %}>
-            <td class="num">{{ loop.index }}</td>
+            <td class="num">#{{ loop.index }}</td>
             <td class="who">
               <a href="/u/{{ r.handle }}">{{ r.handle }}</a>{% if current_user and current_user.handle == r.handle %} <span class="me-tag">you</span>{% endif %}
             </td>
