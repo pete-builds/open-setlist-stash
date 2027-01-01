@@ -4,12 +4,12 @@
 {% macro pick_cells(row) -%}
 <td class="picks muted" data-label="Picks">
   {%- for p in row.picks -%}
-    <span class="pick{% if p.hit %} pick-hit{% endif %}">{{ p.slug }}</span>{% if not loop.last %}, {% endif %}
+    <span class="pick{% if p.hit %} pick-hit{% endif %}">{{ p.slug }}</span>{% if p.hit %}<span class="pick-hit-note"> (scored)</span>{% endif %}{% if not loop.last %}, {% endif %}
   {%- endfor -%}
 </td>
 <td class="encore muted" data-label="Encore call">
   {%- if row.encore_slug -%}
-    <span class="pick{% if row.encore_hit %} pick-hit{% endif %}">{{ row.encore_slug }}</span>
+    <span class="pick{% if row.encore_hit %} pick-hit{% endif %}">{{ row.encore_slug }}</span>{% if row.encore_hit %}<span class="pick-hit-note"> (scored)</span>{% endif %}
   {%- else -%}-{%- endif -%}
 </td>
 {%- endmacro %}

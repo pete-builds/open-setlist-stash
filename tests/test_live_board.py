@@ -339,6 +339,7 @@ async def test_only_scoring_picks_are_underlined(
     await _score_like_the_resolver(pg_pool)
     after = (await async_client.get(url)).text
     assert _hits(after) == ["tweezer", "tweprise"]
+    assert after.count("(scored)") == 2
     assert "sand" in after
 
 
@@ -369,15 +370,18 @@ def test_unscored_and_cancelled_shows_mark_nothing(raw: str | None) -> None:
 async def test_setlist_commas_have_no_space_before_them(
     pg_pool: Any, async_client: Any
 ) -> None:
-    """phish.net sends "," as a transition; it rendered as "Free , Waste"."""
+    """phish.net sends "," as a transition; it rendered as "Free , Waste".
+
+    The last transition is a number: odd upstream data must not 500 the page.
+    """
     await _seed_live_show(pg_pool)
     songs = [
         {"set_name": "Set 1", "song_title": "Free", "transition": ", "},
         {"set_name": "Set 1", "song_title": "Waste", "transition": ">"},
-        {"set_name": "Set 1", "song_title": "Julius", "transition": ""},
+        {"set_name": "Set 1", "song_title": "Julius", "transition": 1},
     ]
     await save_setlist_snapshot(pg_pool, SHOW, songs)
     html = (await async_client.get(f"/show/{SHOW}/predictions")).text
     block = re.search(r'<p class="setlist-songs">(.*?)</p>', html, re.S)
     assert block is not None
-    assert re.sub(r"<[^>]+>", "", block[1]) == "Free, Waste &gt; Julius"
+    assert re.sub(r"<[^>]+>", "", block[1]) == "Free, Waste &gt; Julius 1 "
