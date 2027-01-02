@@ -14,7 +14,7 @@ wire here — that's covered in test_mcp_client.py.
 from __future__ import annotations
 
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -99,6 +99,7 @@ def _make_settings(
     *,
     stable_polls_required: int = 1,
     backstop_hours: int = 6,
+    encore_bonus_reduced_from: date | None = None,
 ) -> Settings:
     """Build a Settings with safe in-test defaults.
 
@@ -113,6 +114,7 @@ def _make_settings(
         resolver_interval_seconds=60,
         resolver_stable_polls_required=stable_polls_required,
         resolver_backstop_hours=backstop_hours,
+        encore_bonus_reduced_from=encore_bonus_reduced_from,
     )
 
 
@@ -560,6 +562,47 @@ async def test_gate_partial_setlist_scored_live(
     assert ps["last_track_count"] == 3
     assert ps["encore_seen"] is False
     assert ps["complete"] is False
+
+
+@pytest.mark.asyncio
+@requires_pg
+@pytest.mark.parametrize(
+    ("reduced_from", "score"),
+    [
+        (None, 7),
+        (date(2099, 2, 3), 7),  # the night before the change keeps 2 + 5
+        (date(2099, 2, 2), 5),  # the change date itself scores 2 + 3
+    ],
+)
+async def test_run_tick_applies_the_encore_bonus_of_the_show_date(
+    pg_pool: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    reduced_from: date | None,
+    score: int,
+) -> None:
+    """One pick, played in the encore, scored by a real tick."""
+    from setlist_stash import db, resolve
+
+    monkeypatch.setattr(db, "_pool", pg_pool)
+    show_date = "2099-02-02"
+    await _seed_lock_and_prediction(
+        pg_pool,
+        show_date=show_date,
+        handle="encore",
+        lock_at=datetime.now(UTC) - timedelta(hours=1),
+        picks=["loving-cup"],
+        opener=None,
+        closer=None,
+        encore="loving-cup",
+    )
+    setlist = [_setlist_row(1, "Set 1", "tweezer"), _setlist_row(2, "Encore", "loving-cup")]
+    fake = _FakeMcpPhishClient(shows={show_date: {"setlist": setlist}}, songs={})
+    monkeypatch.setattr(resolve, "McpPhishClient", lambda *a, **kw: fake)
+
+    await run_tick(_make_settings(encore_bonus_reduced_from=reduced_from))
+
+    async with pg_pool.acquire() as conn:
+        assert await conn.fetchval("SELECT score FROM predictions") == score
 
 
 @pytest.mark.asyncio

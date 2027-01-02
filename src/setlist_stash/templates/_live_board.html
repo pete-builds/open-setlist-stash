@@ -82,9 +82,9 @@
   <p class="muted">
     {% if any_scored %}<span class="pick-hit">Underlined</span> picks scored.{% endif %}
     {% if resolved %}
-      Final. Each played pick is 2 points; a correct encore call is +5.
+      Final. Each played pick is 2 points; a correct encore call is +{{ encore_bonus_for(show_date) }}.
     {% elif any_scored %}
-      Scoring live — scores climb as songs get played. Each played pick is 2 points; a correct encore call is +5.
+      Scoring live — scores climb as songs get played. Each played pick is 2 points; a correct encore call is +{{ encore_bonus_for(show_date) }}.
     {% else %}
       Everyone starts at 0. Scores climb live once the setlist starts coming in.
     {% endif %}

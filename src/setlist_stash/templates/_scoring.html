@@ -1,0 +1,18 @@
+{# Encore scoring copy for pages that cover more than one show. Show pages know
+   their date and call encore_bonus_for(show_date) directly. #}
+{% macro change_date() -%}
+{{ encore_bonus_reduced_from.strftime('%B') }} {{ encore_bonus_reduced_from.day }}, {{ encore_bonus_reduced_from.year }}
+{%- endmacro %}
+
+{% macro encore_rule_items() -%}
+{% if encore_bonus_reduced_from %}
+<li>Your encore call lands in the encore: <strong>+3</strong>, for <strong>5 points total</strong> (2 for the pick, 3 for the encore).</li>
+<li class="scoring-change"><strong>Scoring change:</strong> this applies to shows from {{ change_date() }} on. Earlier shows keep the old +5 encore bonus.</li>
+{% else %}
+<li>Your encore call lands in the encore: <strong>+5</strong>.</li>
+{% endif %}
+{%- endmacro %}
+
+{% macro encore_bonus_text() -%}
+{% if encore_bonus_reduced_from %}+3 (+5 for shows before {{ change_date() }}){% else %}+5{% endif %}
+{%- endmacro %}

@@ -33,6 +33,7 @@ from setlist_stash.blog import load_posts
 from setlist_stash.config import Settings
 from setlist_stash.db import get_pool
 from setlist_stash.email import EmailProvider
+from setlist_stash.scoring import encore_bonus_for
 from setlist_stash.web_helpers import (
     TEMPLATES_DIR,
     _compute_asset_version,
@@ -99,6 +100,12 @@ def build_templates(cfg: Settings, provider: EmailProvider) -> Jinja2Templates:
     # OSS image / Phish demo / third-party self-host stay clean. Set per
     # deployment via the BETA_NOTICE env var; index.html guards it on truthiness.
     templates.env.globals["beta_notice"] = cfg.beta_notice
+    # Encore bonus: by show for show pages, and the change date (None when this
+    # deployment never changed it) for the pages that cover many shows.
+    templates.env.globals["encore_bonus_for"] = partial(
+        encore_bonus_for, reduced_from=cfg.encore_bonus_reduced_from
+    )
+    templates.env.globals["encore_bonus_reduced_from"] = cfg.encore_bonus_reduced_from
     # Whether the email/magic-link signup UI should render at all. Off when the
     # provider is disabled (default), so the email entry points disappear for
     # any deployment without email configured.
