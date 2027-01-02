@@ -1,7 +1,7 @@
 """Encore bonus change date (ENCORE_BONUS_REDUCED_FROM). No DB required.
 
 The resolver side (which bonus a real tick applies) is covered in
-``test_resolve.py::test_run_tick_scores_published_setlist``.
+``test_resolve.py::test_run_tick_applies_the_encore_bonus_of_the_show_date``.
 """
 
 from __future__ import annotations

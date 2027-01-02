@@ -293,6 +293,7 @@ class Settings(BaseSettings):
     # --- Scoring ---
     # First show date (YYYY-MM-DD) on which a correct encore call adds +3
     # instead of +5. Earlier shows keep +5, and so does every show when unset.
+    # Finished shows are never re-scored, so the date must not cross one.
     encore_bonus_reduced_from: date | None = Field(default=None)
 
     # --- Live show page refresh ---

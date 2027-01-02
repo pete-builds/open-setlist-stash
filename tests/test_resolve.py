@@ -148,19 +148,8 @@ async def test_run_tick_noop_when_no_open_locks(
 
 @pytest.mark.asyncio
 @requires_pg
-@pytest.mark.parametrize(
-    ("reduced_from", "bonus"),
-    [
-        (None, 5),
-        (date(2025, 1, 1), 5),  # the night before the change keeps the old bonus
-        (date(2024, 12, 31), 3),  # the change date itself uses the new one
-    ],
-)
 async def test_run_tick_scores_published_setlist(
-    pg_pool: Any,
-    monkeypatch: pytest.MonkeyPatch,
-    reduced_from: date | None,
-    bonus: int,
+    pg_pool: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Seed a prediction whose lock_at is in the past, mock a published
     setlist, run the tick, assert score + breakdown + resolved_at."""
@@ -224,7 +213,7 @@ async def test_run_tick_scores_published_setlist(
     )
     monkeypatch.setattr(resolve, "McpPhishClient", lambda *a, **kw: fake)
 
-    result = await run_tick(_make_settings(encore_bonus_reduced_from=reduced_from))
+    result = await run_tick(_make_settings())
     assert result.status == "success"
     assert result.shows_resolved == 1
     assert result.predictions_scored == 1
@@ -242,11 +231,11 @@ async def test_run_tick_scores_published_setlist(
     assert pred["score"] > 0  # all three picks played + encore bonus
     breakdown = json.loads(pred["score_breakdown"])
     assert set(breakdown.keys()) == {"picks", "encore", "total"}
-    assert breakdown["encore"]["bonus"] == bonus
-    # 3 played picks (2 each = 6) + the bonus for loving-cup in the encore.
+    assert breakdown["encore"]["bonus"] == 5
+    # 3 played picks (2 each = 6) + encore loving-cup in the encore (5) = 11.
     assert all(p["points"] == 2 for p in breakdown["picks"])
-    assert breakdown["total"] == 6 + bonus
-    assert pred["score"] == 6 + bonus
+    assert breakdown["total"] == 11
+    assert pred["score"] == 11
 
     assert lock is not None
     assert lock["resolved_at"] is not None
@@ -573,6 +562,47 @@ async def test_gate_partial_setlist_scored_live(
     assert ps["last_track_count"] == 3
     assert ps["encore_seen"] is False
     assert ps["complete"] is False
+
+
+@pytest.mark.asyncio
+@requires_pg
+@pytest.mark.parametrize(
+    ("reduced_from", "score"),
+    [
+        (None, 7),
+        (date(2099, 2, 3), 7),  # the night before the change keeps 2 + 5
+        (date(2099, 2, 2), 5),  # the change date itself scores 2 + 3
+    ],
+)
+async def test_run_tick_applies_the_encore_bonus_of_the_show_date(
+    pg_pool: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    reduced_from: date | None,
+    score: int,
+) -> None:
+    """One pick, played in the encore, scored by a real tick."""
+    from setlist_stash import db, resolve
+
+    monkeypatch.setattr(db, "_pool", pg_pool)
+    show_date = "2099-02-02"
+    await _seed_lock_and_prediction(
+        pg_pool,
+        show_date=show_date,
+        handle="encore",
+        lock_at=datetime.now(UTC) - timedelta(hours=1),
+        picks=["loving-cup"],
+        opener=None,
+        closer=None,
+        encore="loving-cup",
+    )
+    setlist = [_setlist_row(1, "Set 1", "tweezer"), _setlist_row(2, "Encore", "loving-cup")]
+    fake = _FakeMcpPhishClient(shows={show_date: {"setlist": setlist}}, songs={})
+    monkeypatch.setattr(resolve, "McpPhishClient", lambda *a, **kw: fake)
+
+    await run_tick(_make_settings(encore_bonus_reduced_from=reduced_from))
+
+    async with pg_pool.acquire() as conn:
+        assert await conn.fetchval("SELECT score FROM predictions") == score
 
 
 @pytest.mark.asyncio
