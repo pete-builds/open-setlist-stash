@@ -13,3 +13,12 @@
   {%- else -%}-{%- endif -%}
 </td>
 {%- endmacro %}
+
+{# The same picks in the plain form this page had before 2027-01-01, inside an
+   HTML comment so nobody sees them. Lawn Seat TV 0.1.0 and 0.1.1 read the picks
+   out of this exact markup and cannot update themselves. Keep it after the
+   visible cells, in the same row, and keep the bare class="muted". #}
+{% macro tv_app_cells(row) -%}
+<!-- <td class="muted">{% for p in row.picks %}{{ p.slug }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+<td class="muted">{{ row.encore_slug or "-" }}</td> -->
+{%- endmacro %}

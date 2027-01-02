@@ -18,7 +18,7 @@
    the replacement wrapper has no hx-trigger, and the browser goes quiet
    without needing a page reload. Do not hoist these attributes into the
    parent template — a wrapper that outlives the swap polls forever. #}
-{% from "_pick_cells.html" import pick_cells %}
+{% from "_pick_cells.html" import pick_cells, tv_app_cells %}
 <div id="live-board"
      {% if live_refresh_seconds %}
      hx-get="/show/{{ show_date }}/predictions"
@@ -73,6 +73,7 @@
             </td>
             <td class="num">{{ r.score if r.score is not none else 0 }}</td>
             {{ pick_cells(r) }}
+            {{ tv_app_cells(r) }}
           </tr>
         {% endfor %}
       </tbody>

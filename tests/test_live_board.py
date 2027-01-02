@@ -345,6 +345,32 @@ async def test_only_scoring_picks_are_underlined(
     assert "sand" in after
 
 
+# Lawn Seat TV 0.1.0 and 0.1.1 find the picks with exactly this pattern, and an
+# installed app cannot update itself. Never change it to suit a new page.
+TV_APP_PICKS = re.compile(
+    r'<a href="/u/[^"]*">([^<]*)</a>.*?<td class="muted">([^<]*)</td>'
+    r'\s*<td class="muted">([^<]*)</td>',
+    re.DOTALL,
+)
+
+
+@requires_pg
+@pytest.mark.asyncio
+async def test_released_tv_apps_can_still_read_the_picks(
+    pg_pool: Any, async_client: Any
+) -> None:
+    await _seed_live_show(pg_pool)
+    await _score_like_the_resolver(pg_pool)
+    body = (await async_client.get(f"/show/{SHOW}/predictions")).text
+    assert TV_APP_PICKS.findall(body) == [
+        ("tweezerhead", "tweezer, sand, ghost", "tweprise")
+    ]
+    # People see each pick once: the copy for the app sits inside a comment.
+    visible = re.sub(r"<!--.*?-->", "", body, flags=re.DOTALL)
+    assert TV_APP_PICKS.findall(visible) == []
+    assert visible.count(">sand<") == 1
+
+
 def test_encore_call_played_outside_the_encore_is_not_underlined() -> None:
     """It still counts as a pick, but it did not earn the encore bonus."""
     raw = json.dumps(
