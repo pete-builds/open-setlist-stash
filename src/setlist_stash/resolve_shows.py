@@ -29,7 +29,7 @@ from setlist_stash.mcp_client import (
 )
 from setlist_stash.resolve_setlist import parse_setlist
 from setlist_stash.resolve_types import ParsedSetlist
-from setlist_stash.scoring import score_prediction
+from setlist_stash.scoring import encore_bonus_for, score_prediction
 
 # Same logger name as before the split, so log lines are unchanged.
 logger = logging.getLogger("setlist_stash.resolve")
@@ -168,11 +168,16 @@ async def _resolve_show(
 
     # Live scoring: score every prediction against the CURRENT setlist on every
     # tick. The model is additive (a pick is +2 once it's played; the encore
-    # call is +3 once the encore lands), so re-scoring a partial setlist shows
+    # call adds its bonus once the encore lands), so re-scoring a partial setlist shows
     # running totals and self-corrects if the setlist is edited — it never
     # freezes a wrong score. The completeness gate now only decides when to
     # FINALIZE (stamp resolved_at) so we stop re-scoring on later ticks.
-    scored_count = await _score_predictions(pool, show_date_obj, parsed)
+    scored_count = await _score_predictions(
+        pool,
+        show_date_obj,
+        parsed,
+        encore_bonus=encore_bonus_for(show_date_obj, settings.encore_bonus_reduced_from),
+    )
 
     # Publish the exact setlist those scores were computed from, so the live
     # show page renders setlist + standings from ONE tick and can never show a
@@ -241,7 +246,11 @@ async def _resolve_show(
 
 
 async def _score_predictions(
-    pool: asyncpg.Pool[Any], show_date_obj: Any, parsed: ParsedSetlist
+    pool: asyncpg.Pool[Any],
+    show_date_obj: Any,
+    parsed: ParsedSetlist,
+    *,
+    encore_bonus: int,
 ) -> int:
     """Score every prediction for a show against ``parsed`` (possibly partial).
 
@@ -257,6 +266,7 @@ async def _score_predictions(
                 encore_slug=pred["encore_slug"],
                 actual_encore_slugs=parsed.encore_slugs,
                 setlist_slugs=parsed.all_slugs,
+                encore_bonus=encore_bonus,
             )
             await conn.execute(
                 """

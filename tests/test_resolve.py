@@ -14,7 +14,7 @@ wire here — that's covered in test_mcp_client.py.
 from __future__ import annotations
 
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -99,6 +99,7 @@ def _make_settings(
     *,
     stable_polls_required: int = 1,
     backstop_hours: int = 6,
+    encore_bonus_reduced_from: date | None = None,
 ) -> Settings:
     """Build a Settings with safe in-test defaults.
 
@@ -113,6 +114,7 @@ def _make_settings(
         resolver_interval_seconds=60,
         resolver_stable_polls_required=stable_polls_required,
         resolver_backstop_hours=backstop_hours,
+        encore_bonus_reduced_from=encore_bonus_reduced_from,
     )
 
 
@@ -146,8 +148,19 @@ async def test_run_tick_noop_when_no_open_locks(
 
 @pytest.mark.asyncio
 @requires_pg
+@pytest.mark.parametrize(
+    ("reduced_from", "bonus"),
+    [
+        (None, 5),
+        (date(2025, 1, 1), 5),  # the night before the change keeps the old bonus
+        (date(2024, 12, 31), 3),  # the change date itself uses the new one
+    ],
+)
 async def test_run_tick_scores_published_setlist(
-    pg_pool: Any, monkeypatch: pytest.MonkeyPatch
+    pg_pool: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    reduced_from: date | None,
+    bonus: int,
 ) -> None:
     """Seed a prediction whose lock_at is in the past, mock a published
     setlist, run the tick, assert score + breakdown + resolved_at."""
@@ -211,7 +224,7 @@ async def test_run_tick_scores_published_setlist(
     )
     monkeypatch.setattr(resolve, "McpPhishClient", lambda *a, **kw: fake)
 
-    result = await run_tick(_make_settings())
+    result = await run_tick(_make_settings(encore_bonus_reduced_from=reduced_from))
     assert result.status == "success"
     assert result.shows_resolved == 1
     assert result.predictions_scored == 1
@@ -229,11 +242,11 @@ async def test_run_tick_scores_published_setlist(
     assert pred["score"] > 0  # all three picks played + encore bonus
     breakdown = json.loads(pred["score_breakdown"])
     assert set(breakdown.keys()) == {"picks", "encore", "total"}
-    assert breakdown["encore"]["bonus"] == 5
-    # 3 played picks (2 each = 6) + encore loving-cup in the encore (5) = 11.
+    assert breakdown["encore"]["bonus"] == bonus
+    # 3 played picks (2 each = 6) + the bonus for loving-cup in the encore.
     assert all(p["points"] == 2 for p in breakdown["picks"])
-    assert breakdown["total"] == 11
-    assert pred["score"] == 11
+    assert breakdown["total"] == 6 + bonus
+    assert pred["score"] == 6 + bonus
 
     assert lock is not None
     assert lock["resolved_at"] is not None

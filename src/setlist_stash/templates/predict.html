@@ -55,8 +55,14 @@
     {% else %}
       <p class="muted">
         Pick up to 5 songs (any set) at 2 points each, and tap one as your
-        encore call (+5 if it lands in the encore).
+        encore call (+{{ encore_bonus_for(show.show_date) }} if it lands in the encore).
         <a href="/#how-it-works">How scoring works →</a>
+      </p>
+    {% endif %}
+    {% if encore_bonus_for(show.show_date) == 3 %}
+      <p class="muted scoring-change">
+        <strong>New scoring:</strong> a correct encore call is now worth 5 points
+        total: 2 for the pick and 3 for the encore.
       </p>
     {% endif %}
     <form method="post" action="/predict/{{ show.show_date }}" id="predict-form" novalidate>

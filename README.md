@@ -100,7 +100,8 @@ rate limited per IP, so fans can wire the band's setlist data into their own MCP
 
 Pick **up to 5 songs** for an upcoming show (at least one required). Each song that gets played
 is worth **2 points**. You also make **one encore call**: tap one of your picks as your encore
-guess. If it lands in the encore you get **+5**; if it plays elsewhere it still earns its 2.
+guess. If it lands in the encore you get **+5** (or **+3** for shows on or after the date in
+`ENCORE_BONUS_REDUCED_FROM`, if you set one); if it plays elsewhere it still earns its 2.
 
 Predictions **lock** at a configurable showtime. The game then **scores live during the show**,
 re-reading the partial setlist and rebuilding the leaderboard on a short interval, so scores

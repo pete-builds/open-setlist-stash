@@ -6,6 +6,7 @@
   <meta http-equiv="refresh" content="30">
 {% endblock %}
 {% block content %}
+{% from "_scoring.html" import encore_bonus_text %}
   <h1>{{ league.name }} — scoreboard</h1>
   <p class="muted">
     Your game &middot; {{ member_count }} player{% if member_count != 1 %}s{% endif %}
@@ -78,7 +79,7 @@
       </table>
       <p class="muted">
         Scores update live during the show (this page refreshes itself every
-        30 seconds). Each played pick is 2 points; a correct encore call is +5.
+        30 seconds). Each played pick is 2 points; a correct encore call is {{ encore_bonus_text() }}.
       </p>
     {% else %}
       <div class="card">

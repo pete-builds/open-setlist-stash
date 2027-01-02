@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}About — {{ site_name }}{% endblock %}
 {% block content %}
+{% from "_scoring.html" import encore_rule_items %}
   <h1>About {{ site_name }}</h1>
 
   <p class="muted">A free setlist-prediction game. Guess the show before it happens, then watch the scoreboard climb live as the band plays.</p>
@@ -25,7 +26,7 @@
     <h3>The scoring</h3>
     <ul>
       <li>Each song pick that gets played: <strong>2 points</strong>.</li>
-      <li>Your encore call lands in the encore: <strong>+5</strong>.</li>
+      {{ encore_rule_items() }}
       <li>A pick that doesn't get played scores 0. An encore call that plays somewhere other than the encore still earns its 2.</li>
     </ul>
 

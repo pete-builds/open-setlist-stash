@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ profile_handle }} — {{ site_name }}{% endblock %}
 {% block content %}
+{% from "_scoring.html" import encore_bonus_text %}
 {% from "_pick_cells.html" import pick_cells %}
   {% if not found %}
     <h1>No such player</h1>
@@ -46,7 +47,7 @@
       <p class="muted">
         <span class="pick-hit">Underlined</span> picks scored.
         Picks reveal at lock to keep the contest fair. Each played pick is 2
-        points; a correct encore call is +5.
+        points; a correct encore call is {{ encore_bonus_text() }}.
       </p>
     {% else %}
       <p class="muted">{{ profile_handle }} hasn't made any picks yet.</p>

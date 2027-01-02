@@ -7,12 +7,14 @@ Fixed-points model:
 - Each of the user's song picks (up to 5) that appears anywhere in the
   setlist earns ``SONG_POINTS``.
 - The user tags one of their picks as the encore call. If that song appears
-  anywhere in the encore, it earns ``ENCORE_BONUS``.
+  anywhere in the encore, it earns ``ENCORE_BONUS``, or the smaller
+  ``REDUCED_ENCORE_BONUS`` for shows on or after the deployment's
+  ENCORE_BONUS_REDUCED_FROM date (see ``encore_bonus_for``).
 
 Pete approval (2026-05-03, updated 2026-06-18):
 - Double-dip allowed: the encore call is scored independently of the pick
   bucket. A song that is one of your picks AND actually lands in the encore
-  earns its pick points (played anywhere, 2) AND the encore bonus (5) —
+  earns its pick points (played anywhere, 2) AND the encore bonus —
   they stack. An encore call that's played but lands outside the encore
   still earns its 2 as one of your picks.
 - Cancelled shows: scoring not invoked; the resolver writes ``resolved_at``
@@ -22,6 +24,7 @@ Pete approval (2026-05-03, updated 2026-06-18):
 
 from __future__ import annotations
 
+from datetime import date
 from typing import TypedDict
 
 
@@ -46,6 +49,20 @@ class ScoreBreakdown(TypedDict):
 # Fixed point values.
 SONG_POINTS = 2
 ENCORE_BONUS = 5
+REDUCED_ENCORE_BONUS = 3
+
+
+def encore_bonus_for(show_date: date | str, reduced_from: date | None) -> int:
+    """Encore bonus in force for one show.
+
+    Keyed on the show's own date, never on today's, so re-scoring an old show
+    always gives the score it had. ``reduced_from`` unset keeps the full bonus.
+    """
+    if isinstance(show_date, str):
+        show_date = date.fromisoformat(show_date)
+    if reduced_from is not None and show_date >= reduced_from:
+        return REDUCED_ENCORE_BONUS
+    return ENCORE_BONUS
 
 
 def _norm_slug(slug: str) -> str:
@@ -67,6 +84,7 @@ def score_prediction(
     encore_slug: str | None,
     actual_encore_slugs: list[str],
     setlist_slugs: set[str],
+    encore_bonus: int = ENCORE_BONUS,
 ) -> ScoreBreakdown:
     """Score a single prediction.
 
@@ -76,6 +94,7 @@ def score_prediction(
         actual_encore_slugs: every slug in any encore set.
         setlist_slugs: union of every slug in the show (used to decide
             whether a song pick was "played").
+        encore_bonus: points for a correct encore call (``encore_bonus_for``).
 
     Returns:
         ``ScoreBreakdown`` with each pick worth ``SONG_POINTS`` if played,
@@ -88,7 +107,7 @@ def score_prediction(
         points = SONG_POINTS if played else 0
         picks.append({"slug": slug, "played": played, "points": points})
 
-    encore = _slot_breakdown_multi(encore_slug, actual_encore_slugs, ENCORE_BONUS)
+    encore = _slot_breakdown_multi(encore_slug, actual_encore_slugs, encore_bonus)
 
     total = sum(p["points"] for p in picks) + encore["bonus"]
     return {

@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ site_name }}{% endblock %}
 {% block content %}
+{% from "_scoring.html" import encore_rule_items %}
 <div class="home-page">
 <div class="home-hero">
   {# Single centered hero column. The site wordmark is already in the header
@@ -199,7 +200,7 @@
   <h3>How scoring works</h3>
   <ul>
     <li>Each song pick that gets played: <strong>2 points</strong>.</li>
-    <li>Your encore call lands in the encore: <strong>+5</strong>.</li>
+    {{ encore_rule_items() }}
     <li>A pick that doesn't get played scores 0; an encore call that plays outside the encore still earns its 2.</li>
   </ul>
 </section>
